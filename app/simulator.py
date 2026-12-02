@@ -242,3 +242,39 @@ def run_scenario(m: Models, inp: ScenarioInput) -> ScenarioResult:
 def default_vendor(m: Models, sku: str, channel_id: str) -> str:
     s = m.panel[(m.panel["sku"] == sku) & (m.panel["channel_id"] == channel_id)]
     return str(s["vendor_id"].iloc[-1]) if len(s) else "V0"
+
+
+def replay_past_promos(m: Models) -> pd.DataFrame:
+    """Run the Simulator on every past promo and put the result next to the true profit."""
+    from app.data_access import load_truth
+
+    truth = {t["promo_id"]: t for t in (load_truth() or {}).get("promos", [])}
+    rows = []
+    for p in m.tables["fact_promo"].itertuples(index=False):
+        inp = ScenarioInput(
+            p.sku,
+            p.channel_id,
+            p.start_date,
+            p.end_date,
+            p.discount_pct,
+            p.banana_share,
+            p.vendor_share,
+            p.platform_share,
+            p.fixed_cost,
+        )
+        r = run_scenario(m, inp)
+        t = truth.get(p.promo_id, {})
+        rows.append(
+            {
+                "promo_id": p.promo_id,
+                "sku": p.sku,
+                "channel_id": p.channel_id,
+                "discount_pct": p.discount_pct,
+                "banana_share": p.banana_share,
+                "estimated_profit": r.breakdown.promo_profit,
+                "true_profit": t.get("promo_profit"),
+                "estimated_extra_units": r.breakdown.gross_incremental_units,
+                "true_extra_units": t.get("gross_incremental_units"),
+            }
+        )
+    return pd.DataFrame(rows)

@@ -12,6 +12,8 @@ The elasticity is b on OrangeMart and Banana Store Online, and b + g on KiwiMall
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
@@ -83,7 +85,11 @@ def estimate(panel: pd.DataFrame, tables: dict | None = None) -> pd.DataFrame:
                 *controls,
             ]
         )
-        fit = smf.ols(formula, data=df).fit(cov_type="HC1")
+        with warnings.catch_warnings():
+            # Some fixed effects overlap (for example a series that only sells in one phase).
+            # The elasticity is still identified, so we hide the rank warning.
+            warnings.simplefilter("ignore")
+            fit = smf.ols(formula, data=df).fit(cov_type="HC1")
         for ch in ["OM", "KM", "BSO"]:
             w = np.zeros(len(fit.params))
             names = list(fit.params.index)
