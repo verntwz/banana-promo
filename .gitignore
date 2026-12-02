@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.cache/
+.pytest_cache/
+.ruff_cache/
+data/banana.duckdb
+data/banana.duckdb.wal
+data/ground_truth.json
+data/docs/*.md
+data/chroma/
+data/rag_index/
+eval/results/*.csv
+llm_calls.jsonl

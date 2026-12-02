@@ -1,0 +1,46 @@
+[project]
+name = "banana-promo-lab"
+version = "0.1.0"
+description = "Decide if a marketplace promotion is worth the cost. Fictional brand, synthetic data."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40",
+    "chromadb>=0.5",
+    "duckdb>=1.1",
+    "lightgbm>=4.3",
+    "neo4j>=5.20",
+    "networkx>=3.2",
+    "numpy>=1.26",
+    "openai>=1.40",
+    "pandas>=2.2",
+    "plotly>=5.20",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+    "rank-bm25>=0.2.2",
+    "requests>=2.31",
+    "scikit-learn>=1.4",
+    "scipy>=1.12",
+    "sentence-transformers>=3.0",
+    "sqlglot>=25.0",
+    "statsmodels>=0.14",
+    "streamlit>=1.38",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
