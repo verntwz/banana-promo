@@ -81,10 +81,15 @@ def answer(question: str, backend: GraphBackend | None = None) -> GraphResult:
                 max_tokens=1500,
                 purpose="graph_query",
             )
-            candidates.append(out["query"])
-        except llm.LLMError as err:
-            res.error = str(err)
-            return res
+            candidates.append(str(out["query"]))
+        except (llm.LLMError, KeyError) as err:
+            # Small local models sometimes fail. Fall back to a ready-made query pattern.
+            fallback = offline_query(question, b)
+            if fallback is None:
+                res.error = str(err)
+                return res
+            candidates.append(fallback)
+            res.mode = "fallback"
     error = None
     for attempt in range(2):
         query = candidates[-1]
@@ -108,9 +113,18 @@ def answer(question: str, backend: GraphBackend | None = None) -> GraphResult:
                     max_tokens=1500,
                     purpose="graph_query_fix",
                 )
-                candidates.append(out["query"])
-            except llm.LLMError:
+                candidates.append(str(out["query"]))
+            except (llm.LLMError, KeyError):
                 break
+    if res.error and llm.available() and res.mode != "fallback":
+        fallback = offline_query(question, b)
+        if fallback is not None:
+            try:
+                res.query = b.validate(fallback)
+                res.rows = b.run(res.query)
+                res.error, res.mode = None, "fallback"
+            except Exception:  # noqa: BLE001
+                pass
     ids = node_ids_in(res.rows) or entities.find(question).node_ids()
     if ids:
         res.nodes, res.links = b.subgraph(

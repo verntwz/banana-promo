@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app import ui
+from app import demo, ui
 from app.calendar_util import rule_based_event
 from app.components import d3graph, tour
 from app.data_access import load_truth
@@ -23,6 +23,7 @@ st.markdown(
 
 if not ui.data_ready():
     st.stop()
+demo.welcome("simulator")
 m = ui.get_models()
 P, C, V = ui.product_labels(m), ui.channel_labels(m), ui.vendor_labels(m)
 promos = m.tables["fact_promo"]

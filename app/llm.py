@@ -17,17 +17,19 @@ Every call is logged to .cache/llm_calls.jsonl (prompt and response length, late
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import os
 import time
 from dataclasses import dataclass
+from functools import lru_cache
 
 from app import config
 
 DEFAULT_MODELS = {
     "anthropic": "claude-opus-5-5",
-    "openai": "gpt-compatible-model",  # set LLM_MODEL to your provider's model name
+    "openai": "auto",  # auto = the first model the server lists (fine for LM Studio)
     "ollama": "llama3.1",
 }
 # USD per 1M tokens (input, output). Unknown models are logged with cost 0.
@@ -50,8 +52,21 @@ class LLMSettings:
     cache: bool
 
 
+# Demo mode can switch one visitor to offline mode (for example after their question limit)
+# without touching other visitors. Streamlit runs each visitor in its own thread.
+_FORCE_OFFLINE: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "force_offline", default=False
+)
+
+
+def force_offline(on: bool = True) -> None:
+    _FORCE_OFFLINE.set(on)
+
+
 def settings() -> LLMSettings:
     provider = os.environ.get("LLM_PROVIDER", "").strip().lower()
+    if _FORCE_OFFLINE.get():
+        provider = "offline"
     if not provider:
         # Default to Anthropic when a key is set, else run offline.
         provider = "anthropic" if os.environ.get("ANTHROPIC_API_KEY") else "offline"
@@ -70,11 +85,14 @@ def available() -> bool:
 
 def describe() -> str:
     s = settings()
-    return (
-        "offline (no LLM: rules and templates)"
-        if s.provider == "offline"
-        else f"{s.provider} · {s.model}"
-    )
+    if s.provider == "offline":
+        return "offline (no LLM: rules and templates)"
+    if s.provider == "openai" and s.model in ("auto", ""):
+        try:
+            return f"local server · {_resolved_openai_model()}"
+        except Exception:  # noqa: BLE001
+            return "local server (not reachable)"
+    return f"{s.provider} · {s.model}"
 
 
 # --------------------------------------------------------------------------- cache and log
@@ -123,27 +141,73 @@ def _anthropic(s: LLMSettings, prompt: str, system: str, schema: dict | None, ma
     return text, resp.usage.input_tokens, resp.usage.output_tokens
 
 
-def _openai(s: LLMSettings, prompt: str, system: str, schema: dict | None, max_tokens: int):
+_JSON_MODE: dict[str, str] = {}  # base_url -> the JSON method that worked last time
+
+
+def _openai_client():
     from openai import OpenAI
 
-    client = OpenAI(base_url=os.environ.get("OPENAI_BASE_URL"))
+    base = os.environ.get("OPENAI_BASE_URL")
+    # Local servers (LM Studio, llama.cpp, vLLM, ...) do not check the key, but the SDK needs one.
+    key = os.environ.get("OPENAI_API_KEY") or ("local" if base else None)
+    return OpenAI(base_url=base, api_key=key, timeout=float(os.environ.get("LLM_TIMEOUT", "120")))
+
+
+def _openai_model(s: LLMSettings, client) -> str:
+    """LLM_MODEL=auto (or unset) uses the first model the server lists."""
+    if s.model and s.model not in ("auto", DEFAULT_MODELS["openai"]):
+        return s.model
+    return client.models.list().data[0].id
+
+
+@lru_cache(maxsize=1)
+def _resolved_openai_model() -> str:
+    return _openai_model(LLMSettings("openai", "auto", "", True), _openai_client())
+
+
+def _openai(s: LLMSettings, prompt: str, system: str, schema: dict | None, max_tokens: int):
+    client = _openai_client()
+    model = _openai_model(s, client)
     sys_msg = system or ""
     if schema is not None:
-        sys_msg += "\n\nReply with one JSON object that matches this JSON schema:\n" + json.dumps(
-            schema
+        sys_msg += (
+            "\n\nReply with only one JSON object that matches this JSON schema, and nothing else:\n"
+            + json.dumps(schema)
         )
-    resp = client.chat.completions.create(
-        model=s.model,
-        max_tokens=max_tokens,
-        messages=[{"role": "system", "content": sys_msg}, {"role": "user", "content": prompt}],
-        response_format={"type": "json_object"} if schema is not None else None,
-    )
-    u = resp.usage
-    return (
-        resp.choices[0].message.content or "",
-        getattr(u, "prompt_tokens", 0),
-        getattr(u, "completion_tokens", 0),
-    )
+    messages = [{"role": "system", "content": sys_msg}, {"role": "user", "content": prompt}]
+    base = str(client.base_url)
+    # Servers support different JSON methods. Try the strictest first and remember what works.
+    modes = ["none"] if schema is None else ["json_schema", "json_object", "prompt"]
+    if schema is not None and base in _JSON_MODE:
+        modes = [_JSON_MODE[base]] + [m for m in modes if m != _JSON_MODE[base]]
+    last_error = None
+    for mode in modes:
+        kwargs = {}
+        if mode == "json_schema":
+            kwargs["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "reply", "strict": True, "schema": schema},
+            }
+        elif mode == "json_object":
+            kwargs["response_format"] = {"type": "json_object"}
+        try:
+            resp = client.chat.completions.create(
+                model=model, max_tokens=max_tokens, temperature=0, messages=messages, **kwargs
+            )
+        except Exception as e:  # noqa: BLE001 - the server rejected this JSON method; try the next
+            last_error = e
+            continue
+        text = resp.choices[0].message.content or ""
+        if schema is not None:
+            try:
+                _parse_json(text)
+            except Exception as e:  # noqa: BLE001
+                last_error = e
+                continue
+            _JSON_MODE[base] = mode
+        u = resp.usage
+        return text, getattr(u, "prompt_tokens", 0) or 0, getattr(u, "completion_tokens", 0) or 0
+    raise LLMError(f"The model server did not return a usable reply: {last_error}")
 
 
 def _ollama(s: LLMSettings, prompt: str, system: str, schema: dict | None, max_tokens: int):
@@ -196,6 +260,8 @@ def complete(
         raise LLMError(
             f"Unknown LLM_PROVIDER '{s.provider}'. Use anthropic, openai, ollama or offline."
         )
+    if s.provider == "openai" and s.model in ("auto", ""):
+        s = LLMSettings(s.provider, _resolved_openai_model(), s.effort, s.cache)
     key = hashlib.sha256(
         json.dumps(
             [s.provider, s.model, s.effort, system, prompt, json_schema], sort_keys=True

@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from app import llm, ui
+from app import demo, llm, ui
 from app.components import d3graph
 
 ui.setup_page("Promo Copilot")
@@ -20,6 +20,7 @@ st.markdown(
 )
 if not ui.data_ready():
     st.stop()
+demo.welcome("copilot")
 
 ss = st.session_state
 ss.setdefault("chat", [])  # list of {"role", "content", "result"}
@@ -37,9 +38,13 @@ with st.container(border=True, key="copilot_settings"):
         )
         or "Analyst"
     )
+    # Offer Neo4j only when it is configured, so demo visitors cannot pick a store that is not running.
+    stores = (
+        ["duckdb", "neo4j"] if os.environ.get("NEO4J_URI") or not demo.enabled() else ["duckdb"]
+    )
     backend = c2.selectbox(
         "Graph store",
-        ["duckdb", "neo4j"],
+        stores,
         key="cp_backend",
         format_func={"duckdb": "DuckDB tables", "neo4j": "Neo4j"}.get,
         help="DuckDB needs nothing extra. Neo4j needs `make neo4j` first.",
@@ -223,6 +228,10 @@ if question:
     with st.chat_message("user", avatar="🧑‍💼"):
         st.markdown(question)
     with st.chat_message("assistant", avatar="🍌"):
+        use_llm, note = demo.use_llm_for_next_question()
+        llm.force_offline(not use_llm)
+        if note:
+            st.caption(f"ℹ️ {note}")
         with st.spinner("Thinking…"):
             try:
                 result = ask(question, history, role=role.lower())

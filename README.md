@@ -125,6 +125,10 @@ make neo4j             # start Neo4j, then: GRAPH_BACKEND=neo4j make data
 
 The first `make data` downloads two small models (embeddings and reranker, about 150 MB). Without internet, the app falls back to a built-in hashing embedder and skips reranking.
 
+## Share a live demo from your own PC
+
+The app can run with a **local model** on your PC (LM Studio or any OpenAI-compatible server) and be shared with a fixed public link through **Tailscale Funnel**, with a password page and question limits. No API key and no cost. See **[docs/DEMO-WINDOWS.md](docs/DEMO-WINDOWS.md)**.
+
 ## Can it run on GitHub Pages?
 
 Not as it is. GitHub Pages only serves static files. This app needs a Python server (Streamlit, DuckDB, LightGBM), and an LLM key that must never sit in a public web page. Free options that work:

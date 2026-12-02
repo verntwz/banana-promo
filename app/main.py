@@ -11,6 +11,10 @@ import streamlit as st  # noqa: E402
 
 st.set_page_config(page_title="Banana Promo Lab", page_icon="🍌", layout="wide")
 
+from app import demo  # noqa: E402
+
+demo.password_gate()
+
 pages = {
     "Decide": [
         st.Page("views/simulator.py", title="Promo Simulator", icon="🧮", default=True),

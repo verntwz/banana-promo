@@ -167,8 +167,8 @@ def rewrite(question: str, history: list[dict]) -> str:
                 max_tokens=300,
                 purpose="rewrite",
             )
-            return out["question"].strip() or question
-        except llm.LLMError:
+            return str(out.get("question", "")).strip() or question
+        except (llm.LLMError, AttributeError):
             return question
     e = entities.find(question)
     short = len(question.split()) <= 6 or re.search(PRONOUNS, question.lower())

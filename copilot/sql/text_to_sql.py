@@ -164,8 +164,8 @@ def answer(question: str) -> SQLResult:
             )
         except llm.LLMError as e:
             res.error = str(e)
-            return res
-        previous = out.get("sql", "")
+            break
+        previous = str(out.get("sql", ""))
         res.explanation = out.get("explanation", "")
         try:
             res.sql = validate_select(previous, known_tables())
@@ -175,6 +175,16 @@ def answer(question: str) -> SQLResult:
         except (SQLValidationError, Exception) as e:  # noqa: BLE001
             error = str(e)
             res.error = error
+    # Small local models sometimes fail twice. Try the closest example query as a last resort.
+    sql, why = _offline_sql(question, examples)
+    if sql is not None:
+        try:
+            res.sql = validate_select(sql, known_tables())
+            res.rows = _run(res.sql)
+            res.error, res.mode = None, "fallback"
+            res.explanation = why
+        except Exception:  # noqa: BLE001
+            pass
     return res
 
 

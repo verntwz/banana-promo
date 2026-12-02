@@ -11,6 +11,7 @@ when the results do not answer the question.
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 
@@ -303,7 +304,9 @@ def _offline_answer(ans: CopilotAnswer) -> str:
 def write_answer(ans: CopilotAnswer) -> str:
     if not llm.available():
         return _offline_answer(ans)
-    prompt = f"Question: {ans.rewritten}\n\nTool results:\n{_context(ans)}"
+    # Local models often run with a small context window, so cap the tool results.
+    limit = int(os.environ.get("LLM_MAX_CONTEXT_CHARS", "12000"))
+    prompt = f"Question: {ans.rewritten}\n\nTool results:\n{_context(ans)[:limit]}"
     try:
         return llm.complete(prompt, ANSWER_SYSTEM, max_tokens=1500, purpose="answer").strip()
     except llm.LLMError as e:
@@ -342,9 +345,12 @@ def run_multi(ans: CopilotAnswer, role: str) -> None:
             )
         except llm.LLMError:
             break
-        if plan["action"] == "finish":
-            break
-        tool, inp = plan["action"], plan["input"] or q
+        tool = plan.get("action") if isinstance(plan, dict) else None
+        if tool == "finish" or tool not in ("sql", "graph", "rag", "graphrag"):
+            break  # done, or the model replied with something we cannot use
+        if any(s.tool == tool and s.input == (plan.get("input") or q) for s in ans.steps):
+            break  # the model is repeating itself
+        inp = str(plan.get("input") or q)
         fn = {
             "sql": lambda i: run_sql(ans, i),
             "graph": lambda i: run_graph(ans, i),
