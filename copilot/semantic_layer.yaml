@@ -1,0 +1,177 @@
+# Semantic layer for Text-to-SQL. The Copilot retrieves the 3 most relevant tables and the
+# 3 most similar examples for each question and shows them to the LLM.
+# Money is in SGD. Dates are DATE. Discounts and shares are fractions (0.15 = 15%).
+
+tables:
+  dim_product:
+    description: One row per Banana product (SKU) with category, list price, unit cost and launch date.
+    columns:
+      sku: Product code, for example BP-8 (BananaPhone 8) or BBD (BananaBuds).
+      name: Product name, for example 'BananaPhone 8 Lite'.
+      category: Phone, Tablet, Laptop, Wearable, Audio, Accessory or Service.
+      list_price: Price before discount, in SGD.
+      unit_cost: Cost per unit, in SGD. Unit margin = list_price - unit_cost.
+      launch_date: Date the product went on sale.
+  dim_channel:
+    description: Sales channels. OrangeMart (OM) and KiwiMall (KM) are marketplaces; Banana Store Online (BSO) is Banana's own store.
+    columns:
+      channel_id: OM, KM or BSO.
+      name: OrangeMart, KiwiMall or Banana Store Online.
+      type: Online marketplace or Own channel.
+  dim_vendor:
+    description: Resellers that sell Banana products on the marketplaces, plus Banana Direct (V0) for the own store.
+    columns:
+      vendor_id: V0 to V4.
+      name: Banana Direct, Peel & Co, Yellow Tech Retail, Split Digital or Ripe Gadgets.
+  dim_vendor_channel:
+    description: Which vendor sells on which channel.
+    columns:
+      vendor_id: Vendor code.
+      channel_id: Channel code.
+  dim_calendar:
+    description: One row per day with day of week, month, payday flag and event name.
+    columns:
+      date: The day.
+      day_of_week: 1 = Monday ... 7 = Sunday.
+      month: 1 to 12.
+      is_payday: TRUE on the 25th of each month.
+      event_name: "'9.9', '10.10', '11.11', '12.12' (mega sales), 'Payday', 'Lunar New Year', 'Phone launch' or NULL."
+  fact_promo:
+    description: One row per promo with dates, discount, funding split and fixed cost.
+    columns:
+      promo_id: P001, P002, ...
+      sku: Promoted product.
+      channel_id: Channel of the promo.
+      vendor_id: Vendor that ran the promo.
+      start_date: First day of the promo.
+      end_date: Last day of the promo (inclusive).
+      discount_pct: Discount as a fraction, 0.15 = 15%.
+      banana_share: Share of the discount paid by Banana (0 to 1).
+      vendor_share: Share paid by the vendor (0 to 1).
+      platform_share: Share paid by the marketplace as a voucher (0 to 1). The three shares add to 1.
+      promo_type: Mega sale, Payday sale, Flash deal, Seasonal deal or Clearance.
+      fixed_cost: Fixed cost of the promo in SGD (ads, placement fees), shared like the discount.
+  fact_daily_sales:
+    description: Units and money per day, product and channel. Promo days have net_price below list_price.
+    columns:
+      date: The day.
+      sku: Product code.
+      channel_id: Channel code.
+      vendor_id: Vendor that sold the units.
+      units: Units sold.
+      list_price: Price before discount.
+      net_price: Price paid by the customer after discount.
+      gross_revenue: units x net_price, in SGD.
+      discount_cost_total: units x list_price x discount, in SGD, all funders.
+      discount_cost_banana: Banana's share of the discount cost, in SGD.
+      returns_units: Units returned.
+  rel_product_substitute:
+    description: Pairs of products that take sales from each other (both directions are stored).
+    columns:
+      sku: Product code.
+      substitute_sku: Product that loses sales when sku is discounted.
+      strength: Relative strength of the link.
+  rel_product_halo:
+    description: Accessories and services that sell together with devices, with the attach rate.
+    columns:
+      device_sku_or_category: Device category (Phone, Tablet, ...).
+      accessory_sku: Accessory or service SKU.
+      attach_rate: Accessory units per device unit.
+
+metrics:
+  unit_margin: "list_price - unit_cost (from dim_product)"
+  gross_margin: "units x (net_price - unit_cost)"
+  discount_cost_banana: "All promo units x list price x discount x Banana's share. Column fact_daily_sales.discount_cost_banana."
+  net_revenue: "gross_revenue minus returns_units x net_price"
+  promo_units: "SUM(units) on the promo SKU and channel between start_date and end_date"
+  promo_profit: "Net incremental margin + halo margin - discount cost to Banana - Banana's fixed cost. Needs a baseline forecast, so ask the Simulator for it; SQL can only show raw sales and costs."
+
+examples:
+  - question: How many units of BananaBuds did we sell on KiwiMall last month?
+    sql: |
+      SELECT SUM(s.units) AS units
+      FROM fact_daily_sales s JOIN dim_product p USING (sku)
+      WHERE p.name = 'BananaBuds' AND s.channel_id = 'KM'
+        AND s.date >= date_trunc('month', (SELECT MAX(date) FROM fact_daily_sales)) - INTERVAL 1 MONTH
+        AND s.date < date_trunc('month', (SELECT MAX(date) FROM fact_daily_sales))
+  - question: What was total revenue by channel in the last 30 days?
+    sql: |
+      SELECT c.name AS channel, ROUND(SUM(s.gross_revenue), 0) AS revenue_sgd
+      FROM fact_daily_sales s JOIN dim_channel c USING (channel_id)
+      WHERE s.date > (SELECT MAX(date) FROM fact_daily_sales) - INTERVAL 30 DAY
+      GROUP BY c.name ORDER BY revenue_sgd DESC
+  - question: Which promos had the biggest discount cost to Banana?
+    sql: |
+      SELECT p.promo_id, d.name AS product, p.channel_id, p.start_date,
+             ROUND(SUM(s.discount_cost_banana), 0) AS discount_cost_banana_sgd
+      FROM fact_promo p
+      JOIN fact_daily_sales s ON s.sku = p.sku AND s.channel_id = p.channel_id
+       AND s.date BETWEEN p.start_date AND p.end_date
+      JOIN dim_product d ON d.sku = p.sku
+      GROUP BY ALL ORDER BY discount_cost_banana_sgd DESC LIMIT 10
+  - question: List all promos during 11.11 with their discount and funding split.
+    sql: |
+      SELECT DISTINCT p.promo_id, p.sku, p.channel_id, p.start_date, p.discount_pct,
+             p.banana_share, p.vendor_share, p.platform_share
+      FROM fact_promo p JOIN dim_calendar c ON c.date BETWEEN p.start_date AND p.end_date
+      WHERE c.event_name = '11.11' ORDER BY p.start_date
+  - question: What is the average discount by category?
+    sql: |
+      SELECT d.category, ROUND(AVG(p.discount_pct) * 100, 1) AS avg_discount_pct, COUNT(*) AS promos
+      FROM fact_promo p JOIN dim_product d USING (sku)
+      GROUP BY d.category ORDER BY avg_discount_pct DESC
+  - question: How many promos did each vendor run?
+    sql: |
+      SELECT v.name AS vendor, COUNT(*) AS promos
+      FROM fact_promo p JOIN dim_vendor v USING (vendor_id)
+      GROUP BY v.name ORDER BY promos DESC
+  - question: What were the monthly units of the BananaPhone 8 on OrangeMart?
+    sql: |
+      SELECT date_trunc('month', s.date) AS month, SUM(s.units) AS units
+      FROM fact_daily_sales s JOIN dim_product p USING (sku)
+      WHERE p.name = 'BananaPhone 8' AND s.channel_id = 'OM'
+      GROUP BY month ORDER BY month
+  - question: Which products have the highest return rate?
+    sql: |
+      SELECT p.name, ROUND(100.0 * SUM(s.returns_units) / SUM(s.units), 2) AS return_rate_pct
+      FROM fact_daily_sales s JOIN dim_product p USING (sku)
+      GROUP BY p.name ORDER BY return_rate_pct DESC
+  - question: How much did Banana spend on discounts in total, by funder share?
+    sql: |
+      SELECT ROUND(SUM(discount_cost_total), 0) AS total_discount_sgd,
+             ROUND(SUM(discount_cost_banana), 0) AS banana_discount_sgd
+      FROM fact_daily_sales
+  - question: How many units were sold during the promo P012?
+    sql: |
+      SELECT p.promo_id, SUM(s.units) AS units, ROUND(SUM(s.gross_revenue), 0) AS revenue_sgd
+      FROM fact_promo p JOIN fact_daily_sales s
+        ON s.sku = p.sku AND s.channel_id = p.channel_id AND s.date BETWEEN p.start_date AND p.end_date
+      WHERE p.promo_id = 'P012' GROUP BY p.promo_id
+  - question: Which promos were fully funded by vendors?
+    sql: |
+      SELECT promo_id, sku, channel_id, start_date, discount_pct
+      FROM fact_promo WHERE vendor_share = 1 ORDER BY start_date
+  - question: What is the unit margin of each product?
+    sql: |
+      SELECT sku, name, list_price, unit_cost, list_price - unit_cost AS unit_margin_sgd,
+             ROUND(100 * (list_price - unit_cost) / list_price, 1) AS margin_pct
+      FROM dim_product ORDER BY unit_margin_sgd DESC
+  - question: What were total units on 11.11 days compared with a normal day, by channel?
+    sql: |
+      SELECT s.channel_id,
+             ROUND(AVG(CASE WHEN c.event_name = '11.11' THEN day_units END), 0) AS units_on_11_11,
+             ROUND(AVG(CASE WHEN c.event_name IS NULL THEN day_units END), 0) AS units_normal_day
+      FROM (SELECT date, channel_id, SUM(units) AS day_units FROM fact_daily_sales GROUP BY ALL) s
+      JOIN dim_calendar c USING (date)
+      GROUP BY s.channel_id ORDER BY s.channel_id
+  - question: How many promos ran per month?
+    sql: |
+      SELECT date_trunc('month', start_date) AS month, COUNT(*) AS promos
+      FROM fact_promo GROUP BY month ORDER BY month
+  - question: What is the best-selling product on Banana Store Online this year?
+    sql: |
+      SELECT p.name, SUM(s.units) AS units
+      FROM fact_daily_sales s JOIN dim_product p USING (sku)
+      WHERE s.channel_id = 'BSO'
+        AND year(s.date) = year((SELECT MAX(date) FROM fact_daily_sales))
+      GROUP BY p.name ORDER BY units DESC LIMIT 5

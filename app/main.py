@@ -13,12 +13,12 @@ st.set_page_config(page_title="Banana Promo Lab", page_icon="🍌", layout="wide
 
 pages = {
     "Decide": [
-        st.Page("pages/simulator.py", title="Promo Simulator", icon="🧮", default=True),
-        st.Page("pages/compare.py", title="Compare scenarios", icon="⚖️"),
-        st.Page("pages/post_mortem.py", title="Post-mortem", icon="🔎"),
+        st.Page("views/simulator.py", title="Promo Simulator", icon="🧮", default=True),
+        st.Page("views/compare.py", title="Compare scenarios", icon="⚖️"),
+        st.Page("views/post_mortem.py", title="Post-mortem", icon="🔎"),
     ],
-    "Ask": [st.Page("pages/copilot.py", title="Promo Copilot", icon="💬")],
-    "Trust": [st.Page("pages/validation.py", title="Validation", icon="✅")],
+    "Ask": [st.Page("views/copilot.py", title="Promo Copilot", icon="💬")],
+    "Trust": [st.Page("views/validation.py", title="Validation", icon="✅")],
 }
 nav = st.navigation(pages)
 with st.sidebar:
@@ -33,6 +33,6 @@ with st.sidebar:
         st.session_state["tour_force"] = True
         st.session_state["tour_nonce"] = st.session_state.get("tour_nonce", 0) + 1
         if nav.title != "Promo Simulator":
-            st.switch_page("pages/simulator.py")
+            st.switch_page("views/simulator.py")
     st.caption("All names and data are fictional.")
 nav.run()

@@ -59,8 +59,10 @@ TEMPLATE = """
      @keyframes dash { to { stroke-dashoffset: -20; } }
      .flow { stroke-dasharray: 6 4; animation: dash 1s linear infinite; }
   </style>`);
-  const maxV = d3.max(data.links, d => Math.abs(d.value || 1)) || 1;
-  const wScale = d3.scaleSqrt().domain([0, maxV]).range([1.5, 16]);
+  const vals = data.links.map(d => Math.abs(d.value || 1));
+  const maxV = d3.max(vals) || 1, minV = d3.min(vals) || 1;
+  // Equal weights (for example a knowledge graph): draw thin lines.
+  const wScale = maxV === minV ? (() => 2.2) : d3.scaleSqrt().domain([0, maxV]).range([1.5, 16]);
   const maxN = d3.max(data.nodes, d => Math.abs(d.value || 1)) || 1;
   const rScale = d3.scaleSqrt().domain([0, maxN]).range([10, 38]);
   const sim = d3.forceSimulation(data.nodes)
@@ -75,7 +77,7 @@ TEMPLATE = """
     .attr("stroke-width", d => wScale(Math.abs(d.value || 1)))
     .attr("class", d => d.animate ? "flow" : null);
   const linkLabel = svg.append("g").selectAll("text").data(data.links).join("text")
-    .text(d => d.label || "").attr("font-size", 11).attr("fill", "#555").attr("text-anchor", "middle");
+    .text(d => data.links.length <= 16 ? (d.label || "") : "").attr("font-size", 11).attr("fill", "#555").attr("text-anchor", "middle");
   const tip = d3.select("#tip");
   const node = svg.append("g").selectAll("g").data(data.nodes).join("g").style("cursor", "grab")
     .call(d3.drag()
