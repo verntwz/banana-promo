@@ -131,6 +131,25 @@ def search(
         )
         h.score += 1 / (RRF_K + rank)
         h.bm25_rank = rank
+    # A promo id in the question is a strong signal: lift that promo's documents.
+    named = set(entities.find(question).promos)
+    if named:
+        for i in range(len(chunks)):
+            c = chunks[i]
+            if c["meta"].get("promo_id") in named and _passes(c["meta"], f):
+                h = fused.setdefault(
+                    c["chunk_id"],
+                    Hit(
+                        c["chunk_id"],
+                        c["doc_id"],
+                        c["meta"].get("title", ""),
+                        c["section"],
+                        c["text"],
+                        c["meta"],
+                        0.0,
+                    ),
+                )
+                h.score += 1 / (RRF_K + 1)
     hits = sorted(fused.values(), key=lambda h: -h.score)
     model = get_reranker() if rerank else None
     if model is not None and hits:

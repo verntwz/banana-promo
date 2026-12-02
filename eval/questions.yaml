@@ -1,0 +1,150 @@
+# 40 evaluation questions: 15 SQL, 10 graph, 10 RAG, 5 multi.
+#
+# - gold_sql: the correct SQL. SQL questions are scored by comparing result sets.
+# - gold_graph: the correct DuckDB graph query. Scored by comparing the node ids returned.
+# - expected_docs: doc_ids that retrieval should find in the top 5 (recall@5).
+# - expected_answer: words the final answer should contain (case-insensitive).
+# - params_sql: some questions name a promo from the generated data. This query returns
+#   candidate rows; the first one whose review document exists fills the {placeholders}.
+
+sql:
+  - q: How many units of BananaWatch 5 did we sell on OrangeMart last month?
+    gold_sql: |
+      SELECT SUM(s.units) FROM fact_daily_sales s JOIN dim_product p USING (sku)
+      WHERE p.name = 'BananaWatch 5' AND s.channel_id = 'OM'
+        AND s.date >= date_trunc('month', (SELECT MAX(date) FROM fact_daily_sales)) - INTERVAL 1 MONTH
+        AND s.date < date_trunc('month', (SELECT MAX(date) FROM fact_daily_sales))
+  - q: What was revenue by channel over the last 30 days?
+    gold_sql: |
+      SELECT c.name, ROUND(SUM(s.gross_revenue), 0) FROM fact_daily_sales s JOIN dim_channel c USING (channel_id)
+      WHERE s.date > (SELECT MAX(date) FROM fact_daily_sales) - INTERVAL 30 DAY GROUP BY c.name
+  - q: Show the 10 promos with the highest discount cost to Banana.
+    gold_sql: |
+      SELECT p.promo_id, ROUND(SUM(s.discount_cost_banana), 0) AS c FROM fact_promo p
+      JOIN fact_daily_sales s ON s.sku = p.sku AND s.channel_id = p.channel_id AND s.date BETWEEN p.start_date AND p.end_date
+      GROUP BY p.promo_id ORDER BY c DESC LIMIT 10
+  - q: Which promos ran during 10.10? Show the discount and the funding split.
+    gold_sql: |
+      SELECT DISTINCT p.promo_id, p.discount_pct, p.banana_share, p.vendor_share, p.platform_share
+      FROM fact_promo p JOIN dim_calendar c ON c.date BETWEEN p.start_date AND p.end_date WHERE c.event_name = '10.10'
+  - q: What is the average discount per product category?
+    gold_sql: |
+      SELECT d.category, ROUND(AVG(p.discount_pct) * 100, 1) FROM fact_promo p JOIN dim_product d USING (sku) GROUP BY d.category
+  - q: How many promos has each vendor run?
+    gold_sql: SELECT v.name, COUNT(*) FROM fact_promo p JOIN dim_vendor v USING (vendor_id) GROUP BY v.name
+  - q: What were the monthly units of the BananaBuds Pro on KiwiMall?
+    gold_sql: |
+      SELECT date_trunc('month', s.date) AS m, SUM(s.units) FROM fact_daily_sales s JOIN dim_product p USING (sku)
+      WHERE p.name = 'BananaBuds Pro' AND s.channel_id = 'KM' GROUP BY m
+  - q: Show the return rate of each product, highest first.
+    gold_sql: |
+      SELECT p.name, ROUND(100.0 * SUM(s.returns_units) / SUM(s.units), 2) FROM fact_daily_sales s
+      JOIN dim_product p USING (sku) GROUP BY p.name
+  - q: What was the total discount cost, and how much of it did Banana pay?
+    gold_sql: SELECT ROUND(SUM(discount_cost_total), 0), ROUND(SUM(discount_cost_banana), 0) FROM fact_daily_sales
+  - q: How many units were sold during promo P020, and what was the revenue?
+    gold_sql: |
+      SELECT SUM(s.units), ROUND(SUM(s.gross_revenue), 0) FROM fact_promo p JOIN fact_daily_sales s
+      ON s.sku = p.sku AND s.channel_id = p.channel_id AND s.date BETWEEN p.start_date AND p.end_date WHERE p.promo_id = 'P020'
+  - q: Which promos were 100% funded by the vendor?
+    gold_sql: SELECT promo_id FROM fact_promo WHERE vendor_share = 1
+  - q: What is the unit margin in SGD of every product?
+    gold_sql: SELECT name, list_price - unit_cost FROM dim_product
+  - q: How many promos started in each month?
+    gold_sql: SELECT date_trunc('month', start_date) AS m, COUNT(*) FROM fact_promo GROUP BY m
+  - q: What are the top 5 products by units on Banana Store Online this year?
+    gold_sql: |
+      SELECT p.name, SUM(s.units) AS u FROM fact_daily_sales s JOIN dim_product p USING (sku)
+      WHERE s.channel_id = 'BSO' AND year(s.date) = year((SELECT MAX(date) FROM fact_daily_sales))
+      GROUP BY p.name ORDER BY u DESC LIMIT 5
+  - q: How many units did we sell across all channels on the last day of data?
+    gold_sql: SELECT SUM(units) FROM fact_daily_sales WHERE date = (SELECT MAX(date) FROM fact_daily_sales)
+
+graph:
+  - q: Which products might lose sales if we cut the price of the BananaPad Air?
+    gold_graph: SELECT dst AS node_id FROM graph_edges WHERE src = 'product:BPD-A' AND rel_type = 'SUBSTITUTE_OF'
+  - q: Which accessories sell together with the BananaPhone 8?
+    gold_graph: SELECT dst AS node_id FROM graph_edges WHERE src = 'product:BP-8' AND rel_type = 'HALO_TO'
+  - q: Which resellers sell on both OrangeMart and KiwiMall?
+    gold_graph: |
+      SELECT src AS node_id FROM graph_edges WHERE rel_type = 'SELLS_ON' AND dst IN ('channel:OM', 'channel:KM')
+      GROUP BY src HAVING COUNT(DISTINCT dst) = 2
+  - q: Which promos during 11.11 were funded more than 30% by vendors?
+    gold_graph: |
+      SELECT d.src AS node_id FROM graph_edges d JOIN graph_edges f ON f.src = d.src
+      WHERE d.rel_type = 'DURING' AND d.dst = 'event:11.11' AND f.rel_type = 'FUNDED_BY'
+        AND f.dst LIKE 'vendor:%' AND CAST(f.props->>'share' AS DOUBLE) > 0.3
+  - q: Which documents mention Peel & Co and the BananaPhone 7?
+    gold_graph: |
+      SELECT src AS node_id FROM graph_edges WHERE rel_type = 'MENTIONS' AND dst IN ('vendor:V1', 'product:BP-7')
+      GROUP BY src HAVING COUNT(DISTINCT dst) = 2
+  - q: Which promos ran on the BananaBuds?
+    gold_graph: SELECT src AS node_id FROM graph_edges WHERE rel_type = 'APPLIES_TO' AND dst = 'product:BBD'
+  - q: On which channels does Split Digital sell?
+    gold_graph: SELECT dst AS node_id FROM graph_edges WHERE src = 'vendor:V3' AND rel_type = 'SELLS_ON'
+  - q: Which products are in the Tablet category?
+    gold_graph: SELECT src AS node_id FROM graph_edges WHERE rel_type = 'IN_CATEGORY' AND dst = 'category:Tablet'
+  - q: Which promos were partly paid for by a KiwiMall platform voucher?
+    gold_graph: SELECT src AS node_id FROM graph_edges WHERE rel_type = 'FUNDED_BY' AND dst = 'channel:KM'
+  - q: Which products would lose sales if we discount the BananaBook 15?
+    gold_graph: SELECT dst AS node_id FROM graph_edges WHERE src = 'product:BBK-15' AND rel_type = 'SUBSTITUTE_OF'
+
+rag:
+  - q: What is the maximum discount allowed for phones?
+    expected_docs: [POL-PRICING]
+    expected_answer: ["20%"]
+  - q: Who must approve a promo with a discount above 10%?
+    expected_docs: [POL-PRICING]
+    expected_answer: ["Head of Pricing"]
+  - q: What is Yellow Tech Retail's penalty for breaking the minimum advertised price?
+    expected_docs: [AGR-V2]
+    expected_answer: ["8,000"]
+  - q: How fast must Split Digital match prices across its listings?
+    expected_docs: [AGR-V3]
+    expected_answer: ["72 hours"]
+  - q: How many units must Ripe Gadgets hold in stock for each mega sale?
+    expected_docs: [AGR-V4]
+    expected_answer: ["1,500"]
+  - q: Can BananaCare+ be discounted by more than 10%?
+    expected_docs: [POL-PRICING]
+    expected_answer: ["10%"]
+  - q: Who pays for discounts on Banana Store Online promos?
+    expected_docs: [PUB-PROMO-GUIDE]
+    expected_answer: ["Banana"]
+  - q: What went wrong in promo {promo_id}?
+    params_sql: |
+      SELECT p.promo_id FROM fact_promo p WHERE p.banana_share >= 0.6 ORDER BY p.promo_id
+    expected_docs: ["REV-{promo_id}"]
+    expected_answer: ["discount"]
+  - q: What lessons did we learn from the {product} promo on {channel} during {event}?
+    params_sql: |
+      SELECT p.promo_id, d.name AS product, c.name AS channel, cal.event_name AS event
+      FROM fact_promo p JOIN dim_product d USING (sku) JOIN dim_channel c USING (channel_id)
+      JOIN dim_calendar cal ON cal.date BETWEEN p.start_date AND p.end_date
+      WHERE cal.event_name IN ('11.11', '12.12', '10.10', '9.9') ORDER BY p.promo_id
+    expected_docs: ["REV-{promo_id}"]
+    expected_answer: ["profit"]
+  - q: During promo {promo_id}, what happened to sales on the other channels?
+    params_sql: SELECT promo_id FROM fact_promo WHERE channel_id = 'OM' ORDER BY discount_pct DESC
+    expected_docs: ["REV-{promo_id}"]
+    expected_answer: ["dropped"]
+
+multi:
+  - q: Why did promo {promo_id} lose money, and how many units did it sell?
+    params_sql: SELECT promo_id FROM fact_promo WHERE banana_share = 1 ORDER BY fixed_cost DESC
+    expected_docs: ["REV-{promo_id}"]
+    gold_sql: |
+      SELECT SUM(s.units) FROM fact_promo p JOIN fact_daily_sales s ON s.sku = p.sku AND s.channel_id = p.channel_id
+      AND s.date BETWEEN p.start_date AND p.end_date WHERE p.promo_id = '{promo_id}'
+  - q: Which products lose sales when we discount the BananaPhone 8 Lite, and what do the campaign reviews say about it?
+    expected_docs: []
+    expected_answer: ["BananaPhone 8"]
+  - q: How many promos did Peel & Co run, and what share of the discount can they fund under their agreement?
+    expected_docs: [AGR-V1]
+    expected_answer: ["50%"]
+  - q: What does the pricing policy say about laptop discounts, and what was the average laptop discount in our promos?
+    expected_docs: [POL-PRICING]
+    expected_answer: ["20%"]
+  - q: Which vendors sell on both marketplaces, and what penalties do their agreements set?
+    expected_docs: [AGR-V1, AGR-V2]
+    expected_answer: ["5,000", "8,000"]

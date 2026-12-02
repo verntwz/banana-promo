@@ -11,5 +11,6 @@ data/ground_truth.json
 data/docs/*.md
 data/chroma/
 data/rag_index/
-eval/results/*.csv
+eval/results/details_*.csv
+eval/results/scores_2*.csv
 llm_calls.jsonl

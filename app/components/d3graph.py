@@ -37,7 +37,7 @@ KIND_COLORS = {
 }
 
 TEMPLATE = """
-<div id="wrap" style="position:relative;width:100%;height:__H__px;font-family:-apple-system,Segoe UI,Roboto,sans-serif;">
+<div id="wrap" style="position:relative;width:100%;height:__H__px;font-family:system-ui,sans-serif;">
   <svg id="g" width="100%" height="__H__"></svg>
   <div id="tip" style="position:absolute;pointer-events:none;opacity:0;background:#1F2328;color:#fff;
        padding:8px 10px;border-radius:8px;font-size:12px;max-width:260px;line-height:1.4;

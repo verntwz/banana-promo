@@ -16,7 +16,6 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import yaml
 
@@ -184,6 +183,6 @@ def result_preview(df: pd.DataFrame | None, n: int = 20) -> str:
         return "(no rows)"
     d = df.head(n).copy()
     for c in d.columns:
-        if np.issubdtype(d[c].dtype, np.datetime64):
+        if pd.api.types.is_datetime64_any_dtype(d[c]):
             d[c] = d[c].dt.date
     return d.to_csv(index=False)
