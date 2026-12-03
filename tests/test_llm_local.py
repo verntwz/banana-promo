@@ -85,5 +85,5 @@ def test_json_falls_back_and_is_remembered(local_llm):
 
 def test_log_records_the_real_model_name(local_llm, tmp_path):
     local_llm.complete("Hi", "Say hi.")
-    entry = json.loads((tmp_path / "llm_calls.jsonl").read_text().splitlines()[-1])
+    entry = json.loads((tmp_path / "llm_calls.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert entry["model"] == "qwen2.5-7b-instruct" and entry["provider"] == "openai"

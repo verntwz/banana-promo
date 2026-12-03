@@ -103,7 +103,7 @@ def _cache_path(key: str):
 
 
 def _log(entry: dict) -> None:
-    with (config.cache_dir() / "llm_calls.jsonl").open("a") as f:
+    with (config.cache_dir() / "llm_calls.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
 
 
@@ -270,14 +270,14 @@ def complete(
     path = _cache_path(key)
     t0 = time.time()
     if s.cache and path.exists():
-        text = json.loads(path.read_text())["text"]
+        text = json.loads(path.read_text(encoding="utf-8"))["text"]
         tin = tout = 0
         cached = True
     else:
         text, tin, tout = PROVIDERS[s.provider](s, prompt, system, json_schema, max_tokens)
         cached = False
         if s.cache:
-            path.write_text(json.dumps({"text": text}))
+            path.write_text(json.dumps({"text": text}), encoding="utf-8")
     _log(
         {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),

@@ -20,7 +20,7 @@ VENDOR = Path(__file__).resolve().parents[1] / "static" / "vendor"
 @cache
 def _assets() -> tuple[str, str]:
     """Driver.js v1.3.1 ships with the repo (app/static/vendor), so the tour works offline."""
-    return (VENDOR / "driver.js.iife.js").read_text(), (VENDOR / "driver.css").read_text()
+    return (VENDOR / "driver.js.iife.js").read_text(encoding="utf-8"), (VENDOR / "driver.css").read_text(encoding="utf-8")
 
 
 SIMULATOR_STEPS = [

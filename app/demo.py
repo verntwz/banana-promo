@@ -59,7 +59,7 @@ def _usage_path():
 
 def _read() -> dict:
     try:
-        return json.loads(_usage_path().read_text())
+        return json.loads(_usage_path().read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
@@ -85,7 +85,7 @@ def use_llm_for_next_question() -> tuple[bool, str]:
                 False,
                 "The demo reached its daily limit, so this answer uses simple rules instead of the language model.",
             )
-        _usage_path().write_text(json.dumps({today: n + 1}))
+        _usage_path().write_text(json.dumps({today: n + 1}), encoding="utf-8")
     st.session_state.demo_asked = asked + 1
     return True, ""
 

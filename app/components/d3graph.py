@@ -18,7 +18,7 @@ VENDOR = Path(__file__).resolve().parents[1] / "static" / "vendor"
 @cache
 def d3_source() -> str:
     """D3 v7.9.0 ships with the repo (app/static/vendor), so the app works offline."""
-    return (VENDOR / "d3.min.js").read_text()
+    return (VENDOR / "d3.min.js").read_text(encoding="utf-8")
 
 
 KIND_COLORS = {

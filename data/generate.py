@@ -583,7 +583,7 @@ def generate(
             t["promo_id"] for t in truths if t["volume_lift_pct"] >= 25 and t["promo_profit"] < 0
         ],
     }
-    (out_dir / "ground_truth.json").write_text(json.dumps(truth, indent=2, default=str))
+    (out_dir / "ground_truth.json").write_text(json.dumps(truth, indent=2, default=str), encoding="utf-8")
 
     if write_docs:
         from data.docs_gen import write_documents

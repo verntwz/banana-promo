@@ -135,7 +135,7 @@ def build_graph(con=None) -> tuple[pd.DataFrame, pd.DataFrame]:
             edge(pid, f"event:{ev}", "DURING")
 
     for path in sorted(config.docs_dir().glob("*.md")):
-        meta, body = parse_doc(path.read_text())
+        meta, body = parse_doc(path.read_text(encoding="utf-8"))
         did = f"doc:{meta['doc_id']}"
         node(
             did,

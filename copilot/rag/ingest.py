@@ -145,10 +145,10 @@ def ingest(docs_dir: Path | None = None, verbose: bool = True) -> dict:
     emb = get_embedder()
     col = _collection(emb.name)
     manifest_path = index_dir() / f"manifest_{re.sub(r'[^a-zA-Z0-9_-]', '_', emb.name)}.json"
-    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
     seen, changed, all_chunks = set(), 0, []
     for path in sorted(docs_dir.glob("*.md")):
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         meta, body = parse_doc(text)
         doc_id = meta["doc_id"]
         seen.add(doc_id)
@@ -169,7 +169,7 @@ def ingest(docs_dir: Path | None = None, verbose: bool = True) -> dict:
     for gone in set(manifest) - seen:
         col.delete(where={"doc_id": gone})
         manifest.pop(gone)
-    manifest_path.write_text(json.dumps(manifest, indent=1))
+    manifest_path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     # BM25 is cheap: rebuild it every time from all chunks.
     with (index_dir() / "bm25.pkl").open("wb") as f:
         pickle.dump([c.__dict__ for c in all_chunks], f)

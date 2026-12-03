@@ -69,7 +69,7 @@ def resolve(item: dict) -> dict:
 
 
 def load_questions() -> list[dict]:
-    raw = yaml.safe_load(QUESTIONS.read_text())
+    raw = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
     out = []
     for route, items in raw.items():
         for item in items:

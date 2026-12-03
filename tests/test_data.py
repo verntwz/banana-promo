@@ -56,7 +56,7 @@ def test_promo_rows_carry_the_discount(con):
 
 
 def test_ground_truth_has_losing_volume_promos(data_dir):
-    truth = json.loads((data_dir / "ground_truth.json").read_text())
+    truth = json.loads((data_dir / "ground_truth.json").read_text(encoding="utf-8"))
     assert truth["elasticity_by_category"]["Phone"] == -1.2
     assert len(truth["loses_money_despite_volume"]) >= 3
 
@@ -71,7 +71,7 @@ def test_documents_agree_with_data(data_dir, con):
     assert len(docs) >= 20
     assert len(list((data_dir / "docs").glob("*.md"))) >= 28
     for path in docs[:: max(1, len(docs) // 5)][:5]:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         assert text.startswith("---\n")
         assert "access_level:" in text
         facts = _parse(text)

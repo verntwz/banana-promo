@@ -370,5 +370,5 @@ def write_documents(
         if p.promo_id in large:
             docs.append(campaign_review(p, truth_by_id[p.promo_id], sales, sim, cal, end))
     for doc_id, text in docs:
-        (docs_dir / f"{doc_id}.md").write_text(text)
+        (docs_dir / f"{doc_id}.md").write_text(text, encoding="utf-8")
     return len(docs)

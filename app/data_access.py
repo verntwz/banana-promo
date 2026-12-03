@@ -42,7 +42,7 @@ def load_tables(con=None) -> dict[str, pd.DataFrame]:
 
 def load_truth() -> dict | None:
     p = config.truth_path()
-    return json.loads(p.read_text()) if p.exists() else None
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
 def substitutes(tables: dict, sku: str) -> list[str]:

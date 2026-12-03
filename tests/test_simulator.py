@@ -12,7 +12,7 @@ def models(data_dir):
 
 
 def test_elasticity_within_25_percent(models, data_dir):
-    truth = json.loads((data_dir / "ground_truth.json").read_text())["elasticity_by_category"]
+    truth = json.loads((data_dir / "ground_truth.json").read_text(encoding="utf-8"))["elasticity_by_category"]
     est = models.elasticity
     for cat in ["Phone", "Tablet", "Laptop", "Wearable", "Audio", "Accessory"]:
         e = est[(est["category"] == cat) & (est["channel_id"] == "OM")]["estimate"].iloc[0]

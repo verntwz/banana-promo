@@ -58,7 +58,7 @@ class SQLResult:
 
 @lru_cache(maxsize=1)
 def layer() -> dict:
-    return yaml.safe_load(LAYER_PATH.read_text())
+    return yaml.safe_load(LAYER_PATH.read_text(encoding="utf-8"))
 
 
 def known_tables() -> set[str]:
