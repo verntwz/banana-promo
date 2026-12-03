@@ -15,7 +15,7 @@ ui.setup_page("Promo Copilot")
 ui.hero(
     "Promo Copilot",
     "Ask about your promos.",
-    "Sales, promos, vendors and campaign reviews, in plain English. Every answer shows where it came from.",
+    "<b>Sales, promos, vendors and campaign reviews, in plain English.</b> Every answer shows where it came from.",
 )
 if not ui.data_ready():
     st.stop()
@@ -124,7 +124,7 @@ def show_table(df: pd.DataFrame) -> None:
             fig = px.line(df, x=x, y=num[0], markers=True, color_discrete_sequence=[ui.GOLD])
         fig.update_layout(height=300, margin=dict(l=8, r=8, t=8, b=8))
         fig.update_traces(marker_cornerradius=6, selector=dict(type="bar"))
-        st.plotly_chart(fig, width="stretch", theme=None)
+        ui.chart(fig)
 
 
 ROUTE_LABEL = {

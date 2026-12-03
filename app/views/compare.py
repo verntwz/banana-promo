@@ -13,7 +13,7 @@ ui.setup_page("Compare")
 ui.hero(
     "Compare",
     "Which plan works best?",
-    "Put up to three promo plans side by side. Save plans from the Simulator with <b>Save for comparison</b>.",
+    "<b>Put up to three promo plans side by side.</b> Save plans from the Simulator with “Save for comparison”.",
 )
 if not ui.data_ready():
     st.stop()
@@ -92,7 +92,7 @@ fig.update_layout(
     xaxis_title="Discount (%)",
     yaxis_title="Promo profit (SGD)",
 )
-st.plotly_chart(fig, width="stretch", theme=None)
+ui.chart(fig)
 
 st.subheader("Side by side")
 rows = {}

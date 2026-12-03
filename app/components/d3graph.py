@@ -22,15 +22,15 @@ def d3_source() -> str:
 
 
 KIND_COLORS = {
-    "center": "#3A3A3C",
-    "gain": "#0A66D6",
-    "loss": "#E8780F",
+    "center": "#86868B",
+    "gain": "#0071E3",
+    "loss": "#F56300",
     "neutral": "#C7C7CC",
-    "Product": "#0A66D6",
+    "Product": "#0071E3",
     "Category": "#5E5CE6",
     "Channel": "#248A3D",
     "Vendor": "#8944AB",
-    "Promo": "#E8780F",
+    "Promo": "#F56300",
     "Event": "#C4161C",
     "Document": "#8E8E93",
     "Banana": "#3A3A3C",
@@ -95,7 +95,7 @@ TEMPLATE = """
     .attr("font-weight", 600).attr("fill", "#1F2328");
   node.append("text").text(d => d.sub || "").attr("text-anchor", "middle")
     .attr("dy", d => rScale(Math.abs(d.value || 1)) + 30).attr("font-size", 11.5)
-    .attr("fill", d => d.kind === "loss" ? "#B35400" : d.kind === "gain" ? "#0A66D6" : "#6E6E73");
+    .attr("fill", d => d.kind === "loss" ? "#B35400" : d.kind === "gain" ? "#0071E3" : "#6E6E73");
   sim.on("tick", () => {
     data.nodes.forEach(d => { d.x = Math.max(50, Math.min(W - 50, d.x)); d.y = Math.max(30, Math.min(H - 45, d.y)); });
     link.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);

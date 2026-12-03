@@ -18,7 +18,7 @@ with h1:
     ui.hero(
         "Promo Simulator",
         "Is this promo worth it?",
-        "See the profit to Banana after every effect: sales you would make anyway, sales taken "
+        "<b>See the profit to Banana after every effect.</b> Sales you would make anyway, sales taken "
         "from other channels, early buying, accessories, and who pays.",
     )
 if h2.button(
@@ -184,6 +184,7 @@ with right:
             banana_share=inp.banana_share,
             baseline_units=b.baseline_units,
             discount=inp.discount,
+            rings=ui.promo_rings(b, inp.banana_share),
         )
     with st.container(key="tour_kpis"):
         k = st.columns(4)
@@ -223,15 +224,13 @@ with right:
         ["Bridge", "By discount", "Impact map", "Assumptions", "Daily forecast"]
     )
     with t1:
-        st.plotly_chart(ui.waterfall(b), width="stretch", theme=None)
+        ui.chart(ui.waterfall(b))
         st.caption(
             "Start from the margin Banana would make with no promo. Blue bars add money, "
             f"orange bars cost money. Promo profit = margin with promo − no-promo margin = **{ui.sgd(b.promo_profit)}**."
         )
     with t2:
-        st.plotly_chart(
-            ui.profit_curve(res.curve, inp.discount, res.break_even), width="stretch", theme=None
-        )
+        ui.chart(ui.profit_curve(res.curve, inp.discount, res.break_even))
         best = res.curve.loc[res.curve["promo_profit"].idxmax()]
         st.caption(
             f"With this funding split, the most profitable discount in 0–30% is "
@@ -370,7 +369,7 @@ with right:
             x=d["date"],
             y=d["baseline_units"],
             name="Baseline",
-            marker_color="#D1D1D6",
+            marker_color="#D2D2D7",
             marker_cornerradius=4,
         )
         fig.add_bar(
@@ -386,7 +385,7 @@ with right:
             margin=dict(l=8, r=8, t=24, b=8),
             legend=dict(orientation="h", y=1.12),
         )
-        st.plotly_chart(fig, width="stretch", theme=None)
+        ui.chart(fig)
 
     c1, c2 = st.columns([1, 2])
     if c1.container(key="tour_save").button("Save for comparison", width="stretch"):

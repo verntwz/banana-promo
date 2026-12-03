@@ -15,7 +15,7 @@ ui.setup_page("Post-mortem")
 ui.hero(
     "Post-mortem",
     "What did this promo really do?",
-    "We measure the real lift against a similar product on the same channel, then write a one-page summary for leadership. The numbers come from code; the language model only writes the words.",
+    "<b>We measure the real lift against a similar product on the same channel,</b> then write a one-page summary for leadership. The numbers come from code; the language model only writes the words.",
 )
 if not ui.data_ready():
     st.stop()
@@ -73,7 +73,7 @@ with left:
     fig.add_vrect(
         x0=p["start_date"],
         x1=p["end_date"] + pd.Timedelta(hours=23),
-        fillcolor="rgba(232,181,0,.15)",
+        fillcolor="rgba(245,99,0,.08)",
         line_width=0,
         annotation_text="promo",
     )
@@ -83,7 +83,7 @@ with left:
         yaxis_title="Units (pre-promo average = 100)",
         legend=dict(orientation="h", y=1.12),
     )
-    st.plotly_chart(fig, width="stretch", theme=None)
+    ui.chart(fig)
     st.caption(
         "Both products are scaled so their 28 days before the promo average 100. "
         "The gap during the promo is the lift."

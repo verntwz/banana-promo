@@ -14,7 +14,7 @@ ui.setup_page("Validation")
 ui.hero(
     "Validation",
     "Can you trust the numbers?",
-    "The data is synthetic, so we know the true effects. Each estimate sits next to the truth, errors included.",
+    "<b>The data is synthetic, so we know the true effects.</b> Each estimate sits next to the truth, errors included.",
 )
 if not ui.data_ready():
     st.stop()
@@ -110,7 +110,7 @@ with t1:
         yaxis_title="Elasticity (units % change per 1% price change)",
         legend=dict(orientation="h", y=1.12),
     )
-    st.plotly_chart(fig, width="stretch", theme=None)
+    ui.chart(fig)
     st.caption(
         "Dots with bars: estimate and 95% interval. Black dashes: true value. "
         "Banana Store Online shares the OrangeMart slope in this model. Service has no promos, so it has no estimate."
@@ -200,7 +200,7 @@ with t2:
         legend=dict(orientation="h", y=1.1),
     )
     fig.update_yaxes(autorange="reversed")
-    st.plotly_chart(fig, width="stretch", theme=None)
+    ui.chart(fig)
     st.dataframe(
         df.style.format(
             {"Estimate": "{:.1%}", "Low": "{:.1%}", "High": "{:.1%}", "True": "{:.1%}"}
@@ -266,7 +266,7 @@ with t4:
         yaxis_title="Simulator estimate (SGD)",
         legend=dict(orientation="h", y=1.1),
     )
-    st.plotly_chart(fig, width="stretch", theme=None)
+    ui.chart(fig)
     err = (rp["estimated_profit"] - rp["true_profit"]).abs()
     st.caption(
         f"Each dot is a past promo. The Simulator made the right make-or-lose call on {same_sign:.0%} of "

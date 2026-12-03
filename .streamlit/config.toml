@@ -1,13 +1,13 @@
-# Apple-inspired look: light grey ground, white cards, one blue accent, Inter type.
+# Light theme: white ground, light grey cards, one blue accent, Inter type.
 [theme]
 base = "light"
-primaryColor = "#0A66D6"
-backgroundColor = "#F5F5F7"
-secondaryBackgroundColor = "#F0F0F5"
+primaryColor = "#0071E3"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F5F7"
 textColor = "#1D1D1F"
-linkColor = "#0A66D6"
-borderColor = "#E5E5EA"
-dataframeBorderColor = "#E5E5EA"
+linkColor = "#0066CC"
+borderColor = "#D2D2D7"
+dataframeBorderColor = "#E8E8ED"
 dataframeHeaderBackgroundColor = "#F5F5F7"
 showWidgetBorder = false
 showSidebarBorder = false
@@ -16,8 +16,8 @@ buttonRadius = "980px"
 baseFontSize = 16
 font = "Inter, system-ui, sans-serif"
 headingFont = "Inter, system-ui, sans-serif"
-headingFontWeights = [700, 700, 700, 600, 600, 600]
-chartCategoricalColors = ["#0A66D6", "#E8780F", "#5E5CE6", "#248A3D", "#8E8E93", "#C4161C"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+chartCategoricalColors = ["#0071E3", "#F56300", "#5E5CE6", "#248A3D", "#86868B", "#D70015"]
 
 # Inter (SIL Open Font License) ships with the app: app/static/fonts
 [[theme.fontFaces]]
@@ -27,7 +27,7 @@ weight = "100 900"
 style = "normal"
 
 [theme.sidebar]
-backgroundColor = "#FBFBFD"
+backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F5F5F7"
 
 [server]

@@ -75,7 +75,7 @@ TEMPLATE = """
       st.textContent = `.driver-popover{border-radius:18px;font-family:Inter,system-ui,sans-serif;max-width:340px;padding:20px}
         .driver-popover-title{font-size:17px;font-weight:700}
         .driver-popover-description{font-size:14px;line-height:1.45;color:#333}
-        .driver-popover-next-btn{background:#0A66D6!important;color:#FFFFFF!important;text-shadow:none!important;border:none!important;font-weight:600}
+        .driver-popover-next-btn{background:#0071E3!important;color:#FFFFFF!important;text-shadow:none!important;border:none!important;font-weight:600}
         .driver-popover-progress-text{color:#888}`;
       doc.head.appendChild(st);
     }
