@@ -15,28 +15,13 @@ from app import demo  # noqa: E402
 
 demo.password_gate()
 
-pages = {
-    "Decide": [
-        st.Page("views/simulator.py", title="Promo Simulator", icon="🧮", default=True),
-        st.Page("views/compare.py", title="Compare scenarios", icon="⚖️"),
-        st.Page("views/post_mortem.py", title="Post-mortem", icon="🔎"),
-    ],
-    "Ask": [st.Page("views/copilot.py", title="Promo Copilot", icon="💬")],
-    "Trust": [st.Page("views/validation.py", title="Validation", icon="✅")],
-}
-nav = st.navigation(pages)
-with st.sidebar:
-    st.markdown("### 🍌 Banana Promo Lab")
-    st.caption(
-        "Is this promo worth the cost? The Simulator gives the numbers. "
-        "The Copilot makes them easy to ask about."
-    )
-    if st.button(
-        "▶ Take the tour", width="stretch", help="A one-minute guided walk through the Simulator."
-    ):
-        st.session_state["tour_force"] = True
-        st.session_state["tour_nonce"] = st.session_state.get("tour_nonce", 0) + 1
-        if nav.title != "Promo Simulator":
-            st.switch_page("views/simulator.py")
-    st.caption("All names and data are fictional.")
+# Top navigation, like the design mockup. Pages are plain words, no icons.
+pages = [
+    st.Page("views/simulator.py", title="Simulator", default=True),
+    st.Page("views/compare.py", title="Compare"),
+    st.Page("views/post_mortem.py", title="Post-mortem"),
+    st.Page("views/copilot.py", title="Copilot"),
+    st.Page("views/validation.py", title="Validation"),
+]
+nav = st.navigation(pages, position="top")
 nav.run()

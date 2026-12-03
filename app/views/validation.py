@@ -11,12 +11,10 @@ from app import ui
 from app.data_access import load_truth
 
 ui.setup_page("Validation")
-st.title("Validation")
-st.markdown(
-    '<p class="muted">The data is synthetic, so we know the true effects. This page puts '
-    "each estimate next to the truth, errors included. If the methods find the planted "
-    "effects here, we can trust them more on real data.</p>",
-    unsafe_allow_html=True,
+ui.hero(
+    "Validation",
+    "Can you trust the numbers?",
+    "The data is synthetic, so we know the true effects. Each estimate sits next to the truth, errors included.",
 )
 if not ui.data_ready():
     st.stop()
@@ -83,7 +81,7 @@ t1, t2, t3, t4 = st.tabs(
 with t1:
     names = {"OM": "OrangeMart", "KM": "KiwiMall"}
     fig = go.Figure()
-    for ch, color in [("OM", ui.GOLD), ("KM", "#1A73E8")]:
+    for ch, color in [("OM", ui.BLUE), ("KM", ui.ORANGE)]:
         d = el[el["channel_id"] == ch]
         fig.add_scatter(
             x=d["category"],
@@ -108,12 +106,11 @@ with t1:
         )
     fig.update_layout(
         height=420,
-        plot_bgcolor="white",
         margin=dict(l=10, r=10, t=20, b=10),
         yaxis_title="Elasticity (units % change per 1% price change)",
         legend=dict(orientation="h", y=1.12),
     )
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", theme=None)
     st.caption(
         "Dots with bars: estimate and 95% interval. Black dashes: true value. "
         "Banana Store Online shares the OrangeMart slope in this model. Service has no promos, so it has no estimate."
@@ -198,13 +195,12 @@ with t2:
     )
     fig.update_layout(
         height=420,
-        plot_bgcolor="white",
         margin=dict(l=10, r=10, t=20, b=10),
         xaxis_tickformat=".0%",
         legend=dict(orientation="h", y=1.1),
     )
     fig.update_yaxes(autorange="reversed")
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", theme=None)
     st.dataframe(
         df.style.format(
             {"Estimate": "{:.1%}", "Low": "{:.1%}", "High": "{:.1%}", "True": "{:.1%}"}
@@ -243,7 +239,7 @@ with t4:
         np.sign(rp["estimated_profit"]) == np.sign(rp["true_profit"]), "Right call", "Wrong call"
     )
     fig = go.Figure()
-    for res, color in [("Right call", ui.GREEN), ("Wrong call", ui.RED)]:
+    for res, color in [("Right call", ui.BLUE), ("Wrong call", ui.ORANGE)]:
         d = rp[rp["result"] == res]
         fig.add_scatter(
             x=d["true_profit"],
@@ -265,13 +261,12 @@ with t4:
     fig.add_vline(x=0, line_color="#ccc")
     fig.update_layout(
         height=460,
-        plot_bgcolor="white",
         margin=dict(l=10, r=10, t=20, b=10),
         xaxis_title="True promo profit (SGD)",
         yaxis_title="Simulator estimate (SGD)",
         legend=dict(orientation="h", y=1.1),
     )
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", theme=None)
     err = (rp["estimated_profit"] - rp["true_profit"]).abs()
     st.caption(
         f"Each dot is a past promo. The Simulator made the right make-or-lose call on {same_sign:.0%} of "

@@ -22,25 +22,25 @@ def d3_source() -> str:
 
 
 KIND_COLORS = {
-    "center": "#E8B500",
-    "gain": "#1E8E3E",
-    "loss": "#D93025",
-    "neutral": "#8A8F98",
-    "Product": "#E8B500",
-    "Category": "#B07D00",
-    "Channel": "#1A73E8",
-    "Vendor": "#9334E6",
-    "Promo": "#E8710A",
-    "Event": "#D01884",
-    "Document": "#5F6368",
-    "Banana": "#F2C300",
+    "center": "#3A3A3C",
+    "gain": "#0A66D6",
+    "loss": "#E8780F",
+    "neutral": "#C7C7CC",
+    "Product": "#0A66D6",
+    "Category": "#5E5CE6",
+    "Channel": "#248A3D",
+    "Vendor": "#8944AB",
+    "Promo": "#E8780F",
+    "Event": "#C4161C",
+    "Document": "#8E8E93",
+    "Banana": "#3A3A3C",
 }
 
 TEMPLATE = """
-<div id="wrap" style="position:relative;width:100%;height:__H__px;font-family:system-ui,sans-serif;">
+<div id="wrap" style="position:relative;width:100%;height:__H__px;font-family:Inter,system-ui,sans-serif;">
   <svg id="g" width="100%" height="__H__"></svg>
-  <div id="tip" style="position:absolute;pointer-events:none;opacity:0;background:#1F2328;color:#fff;
-       padding:8px 10px;border-radius:8px;font-size:12px;max-width:260px;line-height:1.4;
+  <div id="tip" style="position:absolute;pointer-events:none;opacity:0;background:rgba(29,29,31,.92);color:#fff;
+       padding:8px 12px;border-radius:10px;font-size:12px;max-width:260px;line-height:1.4;
        box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .15s"></div>
   <div id="legend" style="position:absolute;left:8px;top:6px;font-size:12px;color:#444"></div>
   <div id="err" style="display:none;padding:20px;color:#666">The interactive map could not load D3.js.</div>
@@ -95,7 +95,7 @@ TEMPLATE = """
     .attr("font-weight", 600).attr("fill", "#1F2328");
   node.append("text").text(d => d.sub || "").attr("text-anchor", "middle")
     .attr("dy", d => rScale(Math.abs(d.value || 1)) + 30).attr("font-size", 11.5)
-    .attr("fill", d => d.kind === "loss" ? "#D93025" : d.kind === "gain" ? "#1E8E3E" : "#555");
+    .attr("fill", d => d.kind === "loss" ? "#B35400" : d.kind === "gain" ? "#0A66D6" : "#6E6E73");
   sim.on("tick", () => {
     data.nodes.forEach(d => { d.x = Math.max(50, Math.min(W - 50, d.x)); d.y = Math.max(30, Math.min(H - 45, d.y)); });
     link.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);

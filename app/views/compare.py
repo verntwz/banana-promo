@@ -10,11 +10,10 @@ from app import ui
 from app.simulator import run_scenario
 
 ui.setup_page("Compare")
-st.title("Compare scenarios")
-st.markdown(
-    '<p class="muted">Put up to three promo plans side by side. Save plans from the '
-    "Promo Simulator with <b>➕ Save for comparison</b>.</p>",
-    unsafe_allow_html=True,
+ui.hero(
+    "Compare",
+    "Which plan works best?",
+    "Put up to three promo plans side by side. Save plans from the Simulator with <b>Save for comparison</b>.",
 )
 if not ui.data_ready():
     st.stop()
@@ -49,10 +48,10 @@ if not saved:
 results = [(s["label"], run_scenario(m, s["inputs"])) for s in saved]
 cols = st.columns(len(results))
 P, C = ui.product_labels(m), ui.channel_labels(m)
-for col, (label, r) in zip(cols, results, strict=True):
+for n, (col, (label, r)) in enumerate(zip(cols, results, strict=True)):
     b, i = r.breakdown, r.inputs
     good = b.promo_profit >= 0
-    with col.container(border=True):
+    with col, ui.card(f"cmp{n}"):
         st.markdown(f"**{label}**")
         st.markdown(
             f'<span class="pill">{P[i.sku].split(" (")[0]}</span><span class="pill">{C[i.channel_id]}</span>'
@@ -76,7 +75,7 @@ for col, (label, r) in zip(cols, results, strict=True):
 
 st.subheader("Profit against discount")
 fig = go.Figure()
-palette = [ui.GOLD, "#1A73E8", "#9334E6"]
+palette = [ui.BLUE, ui.ORANGE, ui.INDIGO]
 for (label, r), c in zip(results, palette, strict=False):
     fig.add_scatter(
         x=r.curve["discount"] * 100,
@@ -88,13 +87,12 @@ for (label, r), c in zip(results, palette, strict=False):
 fig.add_hline(y=0, line_color="#999")
 fig.update_layout(
     height=380,
-    plot_bgcolor="white",
     margin=dict(l=10, r=10, t=20, b=10),
     legend=dict(orientation="h", y=1.12),
     xaxis_title="Discount (%)",
     yaxis_title="Promo profit (SGD)",
 )
-st.plotly_chart(fig, width="stretch")
+st.plotly_chart(fig, width="stretch", theme=None)
 
 st.subheader("Side by side")
 rows = {}

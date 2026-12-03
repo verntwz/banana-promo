@@ -55,7 +55,7 @@ SIMULATOR_STEPS = [
         "description": "Save up to three plans and compare them side by side on the Compare page.",
     },
     {
-        "element": "[data-testid='stSidebarNav']",
+        "element": "header[data-testid='stHeader']",
         "title": "7. Ask the Copilot",
         "description": "Ask questions in plain English about sales, promos, vendors and campaign reviews. Every answer shows its sources.",
     },
@@ -72,10 +72,10 @@ TEMPLATE = """
       const l = doc.createElement("style"); l.id = "driver-css"; l.textContent = __CSS__;
       doc.head.appendChild(l);
       const st = doc.createElement("style");
-      st.textContent = `.driver-popover{border-radius:12px;font-family:inherit;max-width:340px}
+      st.textContent = `.driver-popover{border-radius:18px;font-family:Inter,system-ui,sans-serif;max-width:340px;padding:20px}
         .driver-popover-title{font-size:17px;font-weight:700}
         .driver-popover-description{font-size:14px;line-height:1.45;color:#333}
-        .driver-popover-next-btn{background:#E8B500!important;color:#1F2328!important;text-shadow:none!important;border:none!important;font-weight:600}
+        .driver-popover-next-btn{background:#0A66D6!important;color:#FFFFFF!important;text-shadow:none!important;border:none!important;font-weight:600}
         .driver-popover-progress-text{color:#888}`;
       doc.head.appendChild(st);
     }

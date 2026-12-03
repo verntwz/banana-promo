@@ -12,12 +12,10 @@ from app.postmortem import leadership_summary, run
 from app.simulator import ScenarioInput, run_scenario
 
 ui.setup_page("Post-mortem")
-st.title("Post-mortem")
-st.markdown(
-    '<p class="muted">Pick a past promo. We measure its real lift against a similar product on '
-    "the same channel (difference-in-differences), then write a one-page summary for leadership. "
-    "The numbers come from code; the language model only writes the words.</p>",
-    unsafe_allow_html=True,
+ui.hero(
+    "Post-mortem",
+    "What did this promo really do?",
+    "We measure the real lift against a similar product on the same channel, then write a one-page summary for leadership. The numbers come from code; the language model only writes the words.",
 )
 if not ui.data_ready():
     st.stop()
@@ -68,7 +66,7 @@ st.write("")
 left, right = st.columns([1.3, 1])
 with left:
     fig = go.Figure()
-    for sku, color in [(p["sku"], ui.GOLD), (pm.control_sku, "#1A73E8")]:
+    for sku, color in [(p["sku"], ui.BLUE), (pm.control_sku, ui.GREY)]:
         fig.add_scatter(
             x=pm.series.index, y=pm.series[sku], name=names[sku], line=dict(color=color, width=2.5)
         )
@@ -81,17 +79,16 @@ with left:
     )
     fig.update_layout(
         height=360,
-        plot_bgcolor="white",
         margin=dict(l=10, r=10, t=30, b=10),
         yaxis_title="Units (pre-promo average = 100)",
         legend=dict(orientation="h", y=1.12),
     )
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", theme=None)
     st.caption(
         "Both products are scaled so their 28 days before the promo average 100. "
         "The gap during the promo is the lift."
     )
-with right, st.container(border=True):
+with right, ui.card("summary"):
     st.markdown("#### Summary for leadership")
     st.caption(
         "Written by "

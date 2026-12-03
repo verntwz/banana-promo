@@ -12,11 +12,10 @@ from app import demo, llm, ui
 from app.components import d3graph
 
 ui.setup_page("Promo Copilot")
-st.title("Promo Copilot")
-st.markdown(
-    '<p class="muted">Ask about sales, promos, vendors and campaign reviews in plain English. '
-    "Every answer shows where it came from.</p>",
-    unsafe_allow_html=True,
+ui.hero(
+    "Promo Copilot",
+    "Ask about your promos.",
+    "Sales, promos, vendors and campaign reviews, in plain English. Every answer shows where it came from.",
 )
 if not ui.data_ready():
     st.stop()
@@ -26,7 +25,7 @@ ss = st.session_state
 ss.setdefault("chat", [])  # list of {"role", "content", "result"}
 
 # ---------------------------------------------------------------- settings bar
-with st.container(border=True, key="copilot_settings"):
+with st.container(key="copilot_settings"):
     c1, c2, c3, c4 = st.columns([1.2, 1, 1, 1.4])
     role = (
         c1.segmented_control(
@@ -68,20 +67,20 @@ os.environ["GRAPH_BACKEND"] = backend
 os.environ["RERANKER"] = "auto" if rerank else "none"
 
 SUGGESTIONS = {
-    "📊 Numbers": [
+    "Numbers": [
         "How many units of BananaBuds did we sell on KiwiMall last month?",
         "Which promos had the biggest discount cost to Banana?",
     ],
-    "🕸️ Relationships": [
+    "Relationships": [
         "Which products may lose sales if we discount the BananaPhone 8 Lite?",
         "Which vendors sell on both OrangeMart and KiwiMall?",
         "Which documents mention Yellow Tech Retail and the BananaPad Air?",
     ],
-    "📄 Documents": [
+    "Documents": [
         "What is the maximum discount allowed for laptops?",
         "What is Peel & Co's penalty for breaking the minimum advertised price?",
     ],
-    "🧩 Mixed": [
+    "Mixed": [
         "Why did sales drop on KiwiMall during the BananaBuds 11.11 promo, and how many units did we sell?"
     ],
 }
@@ -123,15 +122,16 @@ def show_table(df: pd.DataFrame) -> None:
         fig = px.bar(df, x=x, y=num[0], color_discrete_sequence=[ui.GOLD])
         if pd.api.types.is_datetime64_any_dtype(df[x]):
             fig = px.line(df, x=x, y=num[0], markers=True, color_discrete_sequence=[ui.GOLD])
-        fig.update_layout(height=300, plot_bgcolor="white", margin=dict(l=10, r=10, t=10, b=10))
-        st.plotly_chart(fig, width="stretch")
+        fig.update_layout(height=300, margin=dict(l=8, r=8, t=8, b=8))
+        fig.update_traces(marker_cornerradius=6, selector=dict(type="bar"))
+        st.plotly_chart(fig, width="stretch", theme=None)
 
 
 ROUTE_LABEL = {
-    "sql": "📊 Numbers (SQL)",
-    "graph": "🕸️ Relationships (graph)",
-    "rag": "📄 Documents (search)",
-    "multi": "🧩 Several tools",
+    "sql": "Numbers (SQL)",
+    "graph": "Relationships (knowledge graph)",
+    "rag": "Documents (hybrid search)",
+    "multi": "Several tools",
 }
 
 
@@ -163,7 +163,7 @@ def render_answer(r) -> None:
         st.markdown(
             f"<div style='margin-top:.4rem'><b>Sources</b><br>{chips}</div>", unsafe_allow_html=True
         )
-    with st.expander("🔍 How I got this"):
+    with st.expander("How I got this"):
         st.markdown(f"**Route:** {ROUTE_LABEL.get(r.route, r.route)} — {r.route_reason}")
         if r.rewritten != r.question:
             st.markdown(f"**Question after adding chat context:** {r.rewritten}")
@@ -214,7 +214,7 @@ if not ss.chat:
                 st.rerun()
 
 for msg in ss.chat:
-    with st.chat_message(msg["role"], avatar="🧑‍💼" if msg["role"] == "user" else "🍌"):
+    with st.chat_message(msg["role"]):
         if msg["role"] == "user":
             st.markdown(msg["content"])
         else:
@@ -225,9 +225,9 @@ if question:
     from copilot.answer import ask
 
     history = [{"role": m["role"], "content": m["content"]} for m in ss.chat]
-    with st.chat_message("user", avatar="🧑‍💼"):
+    with st.chat_message("user"):
         st.markdown(question)
-    with st.chat_message("assistant", avatar="🍌"):
+    with st.chat_message("assistant"):
         use_llm, note = demo.use_llm_for_next_question()
         llm.force_offline(not use_llm)
         if note:
@@ -244,6 +244,6 @@ if question:
         {"role": "assistant", "content": result.answer, "result": result},
     ]
 
-if ss.chat and st.button("🧹 New chat"):
+if ss.chat and st.button("New chat"):
     ss.chat = []
     st.rerun()

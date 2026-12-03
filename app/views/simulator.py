@@ -13,13 +13,23 @@ from app.data_access import load_truth
 from app.simulator import ScenarioInput, default_vendor, run_scenario
 
 ui.setup_page("Promo Simulator")
-st.title("Promo Simulator")
-st.markdown(
-    '<p class="muted">Plan a promo and see the profit to Banana after every effect: '
-    "baseline sales, sales taken from other channels and products, early buying, "
-    "accessory sales, and who pays for the discount.</p>",
-    unsafe_allow_html=True,
-)
+h1, h2 = st.columns([6, 1.3], vertical_alignment="bottom")
+with h1:
+    ui.hero(
+        "Promo Simulator",
+        "Is this promo worth it?",
+        "See the profit to Banana after every effect: sales you would make anyway, sales taken "
+        "from other channels, early buying, accessories, and who pays.",
+    )
+if h2.button(
+    "Take the tour",
+    type="primary",
+    width="stretch",
+    key="tour_btn",
+    help="A one-minute guided walk through this page.",
+):
+    st.session_state["tour_force"] = True
+    st.session_state["tour_nonce"] = st.session_state.get("tour_nonce", 0) + 1
 
 if not ui.data_ready():
     st.stop()
@@ -101,8 +111,8 @@ def fix_shares():
 # ---------------------------------------------------------------- layout
 left, right = st.columns([1.25, 2.4], gap="medium")
 with left:
-    with st.container(border=True, key="tour_plan"):
-        st.markdown("#### Plan your promo")
+    with st.container(key="tour_plan"):
+        st.markdown('<p class="card-title">Your plan</p>', unsafe_allow_html=True)
         st.selectbox(
             "Start from",
             preset_options,
@@ -112,7 +122,7 @@ with left:
         )
         if losers:
             st.caption(
-                f"💡 Try a past promo marked *lost money*: {len(losers)} of them grew "
+                f"Try a past promo marked *lost money*: {len(losers)} of them grew "
                 "units by 25% or more and still lost money."
             )
         st.selectbox("Product", list(P), format_func=P.get, key="sku")
@@ -123,8 +133,8 @@ with left:
         c1.date_input("Start", key="start", format="DD/MM/YYYY")
         c2.date_input("End", key="end", format="DD/MM/YYYY")
         st.slider("Discount", 0, 30, key="discount", format="%d%%")
-    with st.container(border=True, key="tour_funding"):
-        st.markdown("**Who pays for the discount?**")
+    with st.container(key="tour_funding"):
+        st.markdown('<p class="card-title">Who pays?</p>', unsafe_allow_html=True)
         own = ss.channel == "BSO"
         st.slider("Banana", 0, 100, key="banana", format="%d%%", disabled=own, on_change=fix_shares)
         st.slider("Vendor", 0, 100, key="vendor", format="%d%%", disabled=own, on_change=fix_shares)
@@ -138,6 +148,7 @@ with left:
             disabled=True,
             help="The three shares always add to 100%.",
         )
+        ui.funding_bar(ss.banana, ss.vendor, platform)
         if own:
             st.caption("Banana Store Online has no vendor or platform. Banana pays 100%.")
         st.number_input("Fixed cost (ads, placement fees), SGD", 0, 100_000, step=500, key="fixed")
@@ -165,55 +176,62 @@ name = P[ss.sku].split(" (")[0]
 
 with right:
     with st.container(key="tour_verdict"):
-        ui.verdict(b.promo_profit, b.roi, b.gross_incremental_units, vol_pct)
+        ui.verdict(
+            b.promo_profit,
+            b.roi,
+            b.gross_incremental_units,
+            vol_pct,
+            banana_share=inp.banana_share,
+            baseline_units=b.baseline_units,
+            discount=inp.discount,
+        )
     with st.container(key="tour_kpis"):
         k = st.columns(4)
         ui.kpi(
             k[0],
             "Extra units",
             ui.units(b.gross_incremental_units, sign=True),
-            f"{vol_pct:.0f}% above the {b.baseline_units:,.0f} baseline",
+            f"{vol_pct:.0f}% above baseline",
         )
         ui.kpi(
             k[1],
             "Truly new units",
             ui.units(b.net_incremental_units, sign=True),
-            "after other channels, substitutes, early buying",
+            "after other channels and early buying",
         )
         ui.kpi(
             k[2],
-            "Discount cost to Banana",
+            "Discount cost",
             ui.sgd(b.discount_cost_banana),
-            f"Banana pays {inp.banana_share:.0%} of the discount",
+            f"Banana's {inp.banana_share:.0%} share",
+            tone="cost",
         )
         be = res.break_even
         ui.kpi(
             k[3],
-            "Break-even discount",
-            "none" if be is None else f"{be:.1%}",
+            "Break-even",
+            "None" if be is None else f"{be:.1%}",
             ("loses money at any discount" if b.promo_profit < 0 else "makes money at any discount")
             if be is None
             else "the discount where profit is zero",
+            tone="neutral",
         )
     st.write("")
     tabs_box = st.container(key="tour_tabs")
+    tabs_box.markdown('<p class="card-title">Where the money goes</p>', unsafe_allow_html=True)
     t1, t2, t3, t4, t5 = tabs_box.tabs(
-        [
-            "💰 Profit bridge",
-            "📈 Profit vs discount",
-            "🕸️ Impact map",
-            "📋 Assumptions",
-            "📅 Daily forecast",
-        ]
+        ["Bridge", "By discount", "Impact map", "Assumptions", "Daily forecast"]
     )
     with t1:
-        st.plotly_chart(ui.waterfall(b), width="stretch")
+        st.plotly_chart(ui.waterfall(b), width="stretch", theme=None)
         st.caption(
-            "Start from the margin Banana would make with no promo. Each bar adds or "
-            f"removes money. Promo profit = margin with promo − no-promo margin = **{ui.sgd(b.promo_profit)}**."
+            "Start from the margin Banana would make with no promo. Blue bars add money, "
+            f"orange bars cost money. Promo profit = margin with promo − no-promo margin = **{ui.sgd(b.promo_profit)}**."
         )
     with t2:
-        st.plotly_chart(ui.profit_curve(res.curve, inp.discount, res.break_even), width="stretch")
+        st.plotly_chart(
+            ui.profit_curve(res.curve, inp.discount, res.break_even), width="stretch", theme=None
+        )
         best = res.curve.loc[res.curve["promo_profit"].idxmax()]
         st.caption(
             f"With this funding split, the most profitable discount in 0–30% is "
@@ -334,7 +352,7 @@ with right:
             }
         )
         st.caption(
-            "Where do the extra units come from? Left: the sources of the extra units. Red ones are "
+            "Where do the extra units come from? Left: the sources of the extra units. Orange ones are "
             "sales Banana would have made anyway. Right: accessories sold with the extra devices. "
             "Drag the circles. Hover for details."
         )
@@ -348,24 +366,30 @@ with right:
     with t5:
         d = res.daily.copy()
         fig = go.Figure()
-        fig.add_bar(x=d["date"], y=d["baseline_units"], name="Baseline", marker_color="#D5D8DC")
+        fig.add_bar(
+            x=d["date"],
+            y=d["baseline_units"],
+            name="Baseline",
+            marker_color="#D1D1D6",
+            marker_cornerradius=4,
+        )
         fig.add_bar(
             x=d["date"],
             y=d["promo_units"] - d["baseline_units"],
             name="Extra from promo",
-            marker_color=ui.GOLD,
+            marker_color=ui.BLUE,
+            marker_cornerradius=4,
         )
         fig.update_layout(
             barmode="stack",
             height=320,
-            margin=dict(l=10, r=10, t=20, b=10),
-            plot_bgcolor="white",
-            legend=dict(orientation="h", y=1.1),
+            margin=dict(l=8, r=8, t=24, b=8),
+            legend=dict(orientation="h", y=1.12),
         )
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
 
     c1, c2 = st.columns([1, 2])
-    if c1.container(key="tour_save").button("➕ Save for comparison", width="stretch"):
+    if c1.container(key="tour_save").button("Save for comparison", width="stretch"):
         label = f"{name} · {C[ss.channel]} · {ss.discount}% · Banana {ss.banana}%"
         ss.saved = (ss.saved + [{"label": label, "inputs": inp}])[-3:]
         c2.success(f"Saved. {len(ss.saved)} of 3 scenarios on the Compare page.")
