@@ -4,7 +4,7 @@ The app, the data and the language model all run on your PC. Tailscale Funnel gi
 fixed public `https://` link. Nobody needs an account, and there is no API cost.
 
 ```
-Interviewer's browser ──https──▶ Tailscale Funnel ──▶ your PC: app (port 8501) ──▶ local model server
+Visitor's browser ────https──▶ Tailscale Funnel ──▶ your PC: app (port 8501) ──▶ local model server
 ```
 
 ## What you need (one time)
@@ -22,7 +22,7 @@ Open **PowerShell** and run:
 
 ```powershell
 cd $HOME
-git clone -b claude/optimistic-newton-9xl629 https://github.com/verntwz/banana-promo.git
+git clone https://github.com/verntwz/banana-promo.git
 cd banana-promo
 powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 ```
@@ -31,7 +31,7 @@ Then open `.env` (for example `notepad .env`) and:
 - set `DEMO_PASSWORD=` to a password you will send with the link;
 - check `OPENAI_BASE_URL` matches your model server's address.
 
-## Before each interview
+## Before each demo
 
 1. Open your model app, load the model, and start the server.
 2. Start the demo:
@@ -46,7 +46,7 @@ Then open `.env` (for example `notepad .env`) and:
    powershell -ExecutionPolicy Bypass -File scripts\check-demo.ps1
    ```
 4. Open the link yourself once, enter the password, and click one suggested Copilot question.
-5. Send the interviewer the link and the password.
+5. Send the link and the password to the person viewing the demo.
 
 Keep the PC awake (Windows Settings → System → Power → Sleep: Never) while the demo is shared.
 Press **Ctrl+C** in the start window to stop sharing.
